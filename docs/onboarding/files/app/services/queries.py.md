@@ -158,6 +158,12 @@ Important contracts:
 - The SQL interface is safer than exposing raw DB access, but it is not a full SQL engine.
 - `trace_detail` correlates logs by both `trace_id` and `span_id`, which is a practical observability UX choice.
 
+Verified details (checked against this snapshot; the five tests in `tests/test_mvp.py` pass and cover none of these):
+- **Post-limit filtering, concretely.** `search_logs` counts and caps rows using only org, time and stream (`queries.py:33-43`). Only *after* loading `limit` rows does it apply `text` and `filters` (`45-57`). A search whose matches sit beyond the newest `limit` rows returns an empty `results` list with a large `scanned_rows`. `search_traces` does the same with attribute `filters` (`274-278`), and it then builds each trace's `span_count` and `duration_ms` from that truncated span set (`283-296`).
+- **Malformed PromQL labels become a 500.** The regex accepts `sum(http_requests{env})` (`PROMQL_RE`, `20-22`), but the label loop runs `key, value = pair.split("=", 1)` (`237`), which raises `ValueError`. `app/api.py` registers no exception handler, so the client gets a 500, not a 400. `{env!="prod"}` is accepted and silently becomes a filter on a label named `env!`.
+- **The SQL blocklist matches words, not statements.** `SQL_BLOCKLIST` (`19`) rejects any query containing `delete`, `replace` and similar words, even inside a string literal or as SQLite's `replace()` function. For example, `... where message like '%delete user%'` is refused. It does not limit compute: a self-join on the in-memory subset runs to completion before `fetchmany` trims the rows (`163-165`).
+- **`trace_detail` has no time bound** (`326-338`). It loads every span and every correlated log for the trace id in the org. This is the one read path where the README's "every query path enforces org scope and time-range requirements" does not hold.
+
 Easy bug territory:
 - changing filter order and accidentally altering returned results
 - widening the SQL surface without revisiting tenant safety

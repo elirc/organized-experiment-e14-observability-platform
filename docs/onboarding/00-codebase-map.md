@@ -1,5 +1,7 @@
 # Codebase Map
 
+> Snapshot note: this repo is an organized snapshot of the original MVP behind `elirc/e14`. That repo later rewrote most of `app/` (contracts, migrations, deduplication and more) and marks these onboarding pages as historical. Its refinements went only into its `astraupskill/` and `dfableandopus/` folders, which are absent here, so nothing was ported. These pages were re-checked against this snapshot's code. Every backticked identifier in `docs/onboarding` exists in `app/` or `tests/`, `pytest` passes (5 tests), and verified query-path details were added to `files/app/services/queries.py.md`.
+
 ## What Kind of Application This Is
 
 This repository is a backend-first observability platform MVP built with FastAPI, SQLAlchemy, and SQLite.
